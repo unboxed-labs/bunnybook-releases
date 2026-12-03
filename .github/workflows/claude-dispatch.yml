@@ -1,0 +1,35 @@
+# Save in each repo as .github/workflows/claude-dispatch.yml ON THE DEFAULT BRANCH
+# (repository_dispatch only runs workflows from the default branch).
+name: Claude build (from Notion)
+
+on:
+  repository_dispatch:
+    types: [claude-build]
+
+# One run per Notion card at a time.
+concurrency:
+  group: claude-build-${{ github.event.client_payload.notion_page_id }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    runs-on: ubuntu-latest
+    # To use GitHub-hosted runners instead (uses the 2,000 free minutes/month on private repos), swap the line above for:
+    # runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write   # required for the Claude GitHub App auth
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: ${{ github.event.client_payload.prompt }}
+          claude_args: |
+            --max-turns 40
